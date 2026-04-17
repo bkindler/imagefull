@@ -4,13 +4,20 @@ const obsidian = require('obsidian');
 
 const MIN_SCALE = 1;
 const MAX_SCALE = 10;
+const DOUBLE_TAP_MS = 350;
 
 class ImageFullPlugin extends obsidian.Plugin {
-	async onload() {
+	onload() {
 		this.lastTapTime = 0;
 		this.lastTapTarget = null;
+		this.openViewers = new Set();
 		this.registerDomEvent(document, 'dblclick', this.handleDblClick.bind(this), { capture: true });
 		this.registerDomEvent(document, 'touchend', this.handleTouchEnd.bind(this), { capture: true });
+	}
+
+	onunload() {
+		for (const closeFn of this.openViewers) closeFn();
+		this.openViewers.clear();
 	}
 
 	handleDblClick(evt) {
@@ -32,7 +39,7 @@ class ImageFullPlugin extends obsidian.Plugin {
 		if (target.closest('.imagefull-overlay')) return;
 
 		const now = Date.now();
-		if (now - this.lastTapTime < 350 && this.lastTapTarget === target) {
+		if (now - this.lastTapTime < DOUBLE_TAP_MS && this.lastTapTarget === target) {
 			evt.preventDefault();
 			evt.stopPropagation();
 			this.lastTapTime = 0;
@@ -63,7 +70,7 @@ class ImageFullPlugin extends obsidian.Plugin {
 
 		const hint = document.createElement('div');
 		hint.className = 'imagefull-hint';
-		hint.textContent = 'Pinch = Zoom · Zwei-Finger-Wischen = Bildausschnitt · Doppelklick = Schließen';
+		hint.textContent = 'Pinch to zoom · Two-finger swipe to pan · Double-click to close';
 
 		overlay.appendChild(img);
 		overlay.appendChild(hint);
@@ -74,7 +81,6 @@ class ImageFullPlugin extends obsidian.Plugin {
 			tx: 0,
 			ty: 0,
 			pinching: false,
-			panning: false,
 			suppressClick: false,
 			startDist: 0,
 			startScale: 1,
@@ -87,9 +93,12 @@ class ImageFullPlugin extends obsidian.Plugin {
 		};
 
 		const apply = () => {
-			img.style.transform =
-				`translate3d(${state.tx}px, ${state.ty}px, 0) scale(${state.scale})`;
-			img.classList.toggle('imagefull-zoomed', state.scale > 1.01);
+			img.setCssProps({
+				'--imagefull-tx': `${state.tx}px`,
+				'--imagefull-ty': `${state.ty}px`,
+				'--imagefull-scale': `${state.scale}`,
+			});
+			img.toggleClass('imagefull-zoomed', state.scale > 1.01);
 		};
 
 		const reset = () => {
@@ -101,17 +110,12 @@ class ImageFullPlugin extends obsidian.Plugin {
 
 		const clampPan = () => {
 			const rect = img.getBoundingClientRect();
-			// At scale 1: allow generous pan (40% viewport) so two-finger drag is visibly responsive.
-			// At higher scales: allow overflow + buffer so zoomed edges can reach the screen border.
 			const maxX = Math.max(window.innerWidth * 0.4, (rect.width - window.innerWidth) / 2 + 60);
 			const maxY = Math.max(window.innerHeight * 0.4, (rect.height - window.innerHeight) / 2 + 60);
 			state.tx = Math.max(-maxX, Math.min(maxX, state.tx));
 			state.ty = Math.max(-maxY, Math.min(maxY, state.ty));
 		};
 
-		// --- Touch gestures (mobile / iPad): two fingers only ---
-		// Pinch (distance change) → Zoom · Drag (midpoint move) → Pan
-		// Single-finger touches are intentionally ignored so double-tap-to-close stays reliable
 		const onTouchStart = (e) => {
 			if (e.touches.length === 2) {
 				e.preventDefault();
@@ -145,7 +149,6 @@ class ImageFullPlugin extends obsidian.Plugin {
 			const cx = window.innerWidth / 2;
 			const cy = window.innerHeight / 2;
 			const k = newScale / state.startScale;
-			// Two-finger translation: midpoint movement pans the image; scale-origin compensation keeps pinch centered
 			state.tx = state.startTx + (midX - state.startMidX) + (state.startMidX - cx) * (1 - k);
 			state.ty = state.startTy + (midY - state.startMidY) + (state.startMidY - cy) * (1 - k);
 			state.scale = newScale;
@@ -155,14 +158,9 @@ class ImageFullPlugin extends obsidian.Plugin {
 
 		const onTouchEnd = (e) => {
 			if (e.touches.length < 2) state.pinching = false;
-			// No auto-snap-back: where the user left the image is where it stays.
-			// Reset explicitly via the `0` key or by closing and reopening.
 			setTimeout(() => { state.suppressClick = false; }, 250);
 		};
 
-		// --- Trackpad (desktop) ---
-		// Pinch gesture arrives as wheel + ctrlKey → zoom
-		// Two-finger swipe arrives as wheel without ctrlKey → pan (shifts the visible image section)
 		const onWheel = (e) => {
 			e.preventDefault();
 			if (e.ctrlKey) {
@@ -178,7 +176,6 @@ class ImageFullPlugin extends obsidian.Plugin {
 				clampPan();
 				apply();
 			} else {
-				// Two-finger swipe: swipe right → see right part of image (image shifts left)
 				state.tx -= e.deltaX;
 				state.ty -= e.deltaY;
 				clampPan();
@@ -186,7 +183,6 @@ class ImageFullPlugin extends obsidian.Plugin {
 			}
 		};
 
-		// --- Desktop drag-to-pan when zoomed ---
 		let mouseDown = false;
 		const onMouseDown = (e) => {
 			if (state.scale <= 1.01) return;
@@ -195,7 +191,7 @@ class ImageFullPlugin extends obsidian.Plugin {
 			state.panStartY = e.clientY;
 			state.startTx = state.tx;
 			state.startTy = state.ty;
-			img.classList.add('imagefull-dragging');
+			img.addClass('imagefull-dragging');
 		};
 		const onMouseMove = (e) => {
 			if (!mouseDown) return;
@@ -210,29 +206,29 @@ class ImageFullPlugin extends obsidian.Plugin {
 		const onMouseUp = () => {
 			if (mouseDown) {
 				mouseDown = false;
-				img.classList.remove('imagefull-dragging');
+				img.removeClass('imagefull-dragging');
 				setTimeout(() => { state.suppressClick = false; }, 50);
 			}
 		};
 
-		// --- Close handlers ---
 		const close = () => {
 			overlay.remove();
 			document.removeEventListener('keydown', onKey);
+			this.openViewers.delete(close);
 		};
 
-		const onOverlayDblClick = (e) => {
-			if (state.pinching || state.panning) return;
+		const onOverlayDblClick = () => {
+			if (state.pinching) return;
 			close();
 		};
 
 		let lastTap = 0;
 		const onOverlayTap = (e) => {
 			if (e.touches && e.touches.length > 0) return;
-			if (state.pinching || state.panning) { lastTap = 0; return; }
+			if (state.pinching) { lastTap = 0; return; }
 			if (state.suppressClick) { lastTap = 0; return; }
 			const now = Date.now();
-			if (now - lastTap < 350) {
+			if (now - lastTap < DOUBLE_TAP_MS) {
 				lastTap = 0;
 				e.preventDefault();
 				close();
@@ -259,11 +255,8 @@ class ImageFullPlugin extends obsidian.Plugin {
 		overlay.addEventListener('touchend', onOverlayTap);
 		document.addEventListener('keydown', onKey);
 
+		this.openViewers.add(close);
 		apply();
-	}
-
-	onunload() {
-		document.querySelectorAll('.imagefull-overlay').forEach((el) => el.remove());
 	}
 }
 

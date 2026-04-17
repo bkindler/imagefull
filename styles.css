@@ -16,6 +16,9 @@
 	max-width: 100vw;
 	max-height: 100vh;
 	transform-origin: center center;
+	transform:
+		translate3d(var(--imagefull-tx, 0px), var(--imagefull-ty, 0px), 0)
+		scale(var(--imagefull-scale, 1));
 	transition: transform 60ms linear;
 	user-select: none;
 	-webkit-user-drag: none;

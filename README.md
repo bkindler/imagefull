@@ -1,29 +1,46 @@
-# ImageFull — Obsidian Plugin
+# ImageFull
 
-Klick auf ein eingebettetes Bild → Vollansicht. Zwei-Finger-Geste zum Zoomen. Klick schließt.
+Minimal Obsidian plugin that opens embedded images in a clean fullscreen viewer with gesture-based zoom and pan. No settings, no toolbar — just the image.
 
 ## Features
 
-- **Doppelklick / Doppeltipp auf Bild** (in Lese- oder Live-Preview-Modus) öffnet Vollbild-Overlay
-- **Zwei-Finger-Pinch** (Touch + Trackpad) zoomt stufenlos bis 10×
-- **Zwei-Finger-Drag** verschiebt den Bildausschnitt (Pan)
-- **Doppelklick / Doppeltipp** auf das Overlay schließt die Ansicht
-- **Mausrad / Scroll** zoomt am Desktop zusätzlich
-- **Drag im gezoomten Zustand** verschiebt den Ausschnitt
-- `ESC` schließt · `0` setzt Zoom zurück
-- Funktioniert auf Desktop, iPad und Mobile
+- **Double-click** (or double-tap on touch) an embedded image → fullscreen overlay
+- **Pinch** (touch or trackpad) → zoom up to 10×
+- **Two-finger swipe** / trackpad swipe → shift the visible image section
+- **Mouse drag** when zoomed → pan
+- **Double-click overlay** → close
+- **Keyboard**: `Esc` closes · `0` resets the zoom
+- Works in reading view and live preview, desktop and mobile
 
-## Installation (manuell)
+## Installation
 
-1. Kopiere den Ordner `plugin-imagefull` nach:
-   `<Vault>/.obsidian/plugins/imagefull/`
-2. Stelle sicher, dass diese Dateien dort liegen:
-   - `manifest.json`
-   - `main.js`
-   - `styles.css`
-3. Obsidian → Einstellungen → Community-Plugins → ImageFull aktivieren
+### From the community directory (once approved)
+Settings → Community plugins → Browse → search "ImageFull" → Install → Enable.
 
-## Entwicklung
+### Manual
+1. Download `main.js`, `manifest.json`, `styles.css` from the latest release.
+2. Place them in `<Vault>/.obsidian/plugins/imagefull/`.
+3. Settings → Community plugins → enable *ImageFull*.
 
-Das Plugin ist als reines `main.js` ausgeliefert und benötigt keinen Build-Schritt.
-Änderungen an `main.js` / `styles.css` wirksam über: *Community-Plugins → Reload*.
+## Usage
+
+Double-click any embedded image in a note (works in both reading and live-preview modes). The image opens centered on a dimmed overlay. Use pinch or two-finger swipe to zoom and pan. Double-click anywhere on the overlay to close.
+
+## Why a separate plugin?
+
+Obsidian's built-in image preview opens in a side pane and doesn't offer a clean fullscreen flow with pinch zoom. ImageFull keeps the interaction minimal — one gesture to open, one to close, and standard pinch/pan in between.
+
+## Development
+
+No build step. The plugin is a single `main.js` plus `styles.css`. Edit directly and reload the plugin in Obsidian.
+
+Run the community-submission linter locally:
+
+```bash
+npm install
+npm run lint
+```
+
+## License
+
+MIT © Björn Kindler

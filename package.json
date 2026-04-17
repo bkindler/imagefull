@@ -1,0 +1,22 @@
+{
+	"name": "imagefull",
+	"version": "1.0.0",
+	"description": "Open embedded images fullscreen with double-click. Pinch to zoom, two-finger swipe to pan.",
+	"main": "main.js",
+	"author": "Björn Kindler",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/bkindler/imagefull.git"
+	},
+	"scripts": {
+		"lint": "eslint main.js"
+	},
+	"devDependencies": {
+		"@typescript-eslint/eslint-plugin": "^8.58.2",
+		"@typescript-eslint/parser": "^8.58.2",
+		"eslint": "^9.17.0",
+		"eslint-plugin-no-unsanitized": "^4.1.5",
+		"eslint-plugin-obsidianmd": "latest"
+	}
+}

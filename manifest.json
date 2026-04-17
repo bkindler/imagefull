@@ -3,7 +3,8 @@
 	"name": "ImageFull",
 	"version": "1.0.0",
 	"minAppVersion": "1.4.0",
-	"description": "Klicke auf ein eingebettetes Bild für Vollansicht. Zwei-Finger-Geste zoomt hinein. Weiterer Klick schließt.",
+	"description": "Open embedded images fullscreen with double-click. Pinch to zoom, two-finger swipe to pan.",
 	"author": "Björn Kindler",
+	"authorUrl": "https://kindler-webservices.de",
 	"isDesktopOnly": false
 }
