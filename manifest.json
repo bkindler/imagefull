@@ -1,0 +1,9 @@
+{
+	"id": "imagefull",
+	"name": "ImageFull",
+	"version": "1.0.0",
+	"minAppVersion": "1.4.0",
+	"description": "Klicke auf ein eingebettetes Bild für Vollansicht. Zwei-Finger-Geste zoomt hinein. Weiterer Klick schließt.",
+	"author": "Björn Kindler",
+	"isDesktopOnly": false
+}
